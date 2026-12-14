@@ -411,13 +411,19 @@ export const SettingsDrawer: React.FC<SettingsDrawerProps> = ({
             <input
               type="range"
               min={50}
-              max={120}
+              max={130}
               value={settings.lifeExpectancy}
               onChange={(e) =>
                 onUpdateSettings({ lifeExpectancy: Number(e.target.value) })
               }
               className="w-full accent-amber-500 cursor-pointer"
             />
+            <div
+              className={`flex justify-between text-[10px] font-mono mt-1 ${mutedText}`}
+            >
+              <span>50</span>
+              <span>130</span>
+            </div>
           </div>
         </div>
 

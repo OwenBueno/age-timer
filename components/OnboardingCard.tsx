@@ -7,25 +7,32 @@ import { DatePicker } from '@mui/x-date-pickers/DatePicker';
 import { TimePicker } from '@mui/x-date-pickers/TimePicker';
 import { renderTimeViewClock } from '@mui/x-date-pickers/timeViewRenderers';
 import { TranslationDictionary } from '@/lib/i18n';
+import { Language } from '@/lib/settings';
 import { formatLocalBirthIso, isLeapYear } from '@/lib/timeEngine';
+
+type OnboardingErrorKey = keyof TranslationDictionary['onboarding']['errors'];
 
 interface OnboardingCardProps {
   darkMode: boolean;
+  language: Language;
   defaultLifespan: number;
   t: TranslationDictionary;
+  onChangeLanguage: (lang: Language) => void;
   onComplete: (birthIso: string, lifeExpectancy: number) => void;
 }
 
 export const OnboardingCard: React.FC<OnboardingCardProps> = ({
   darkMode,
+  language,
   defaultLifespan,
   t,
+  onChangeLanguage,
   onComplete,
 }) => {
   const [selectedDate, setSelectedDate] = useState<Moment | null>(null);
   const [selectedTime, setSelectedTime] = useState<Moment | null>(null);
   const [lifespan, setLifespan] = useState<number>(defaultLifespan);
-  const [error, setError] = useState<string | null>(null);
+  const [errorKey, setErrorKey] = useState<OnboardingErrorKey | null>(null);
 
   const selectedYear = selectedDate?.isValid() ? selectedDate.year() : null;
   const bornInLeapYear = selectedYear !== null && isLeapYear(selectedYear);
@@ -36,20 +43,20 @@ export const OnboardingCard: React.FC<OnboardingCardProps> = ({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    setError(null);
+    setErrorKey(null);
 
     if (!selectedDate) {
-      setError(t.onboarding.errors.missingDate);
+      setErrorKey('missingDate');
       return;
     }
     if (!selectedDate.isValid()) {
-      setError(t.onboarding.errors.invalidDate);
+      setErrorKey('invalidDate');
       return;
     }
 
     const year = selectedDate.year();
     if (year < 1900) {
-      setError(t.onboarding.errors.tooOld);
+      setErrorKey('tooOld');
       return;
     }
 
@@ -67,15 +74,15 @@ export const OnboardingCard: React.FC<OnboardingCardProps> = ({
     );
 
     if (isNaN(birthDate.getTime())) {
-      setError(t.onboarding.errors.invalidDate);
+      setErrorKey('invalidDate');
       return;
     }
     if (birthDate.getTime() > Date.now()) {
-      setError(t.onboarding.errors.futureDate);
+      setErrorKey('futureDate');
       return;
     }
 
-    const clampedLifespan = Math.max(50, Math.min(120, Math.round(lifespan || 80)));
+    const clampedLifespan = Math.max(50, Math.min(130, Math.round(lifespan || 80)));
     onComplete(formatLocalBirthIso(birthDate), clampedLifespan);
   };
 
@@ -125,6 +132,54 @@ export const OnboardingCard: React.FC<OnboardingCardProps> = ({
               : 'bg-white/80 border-black/10 shadow-[0_24px_64px_rgba(0,0,0,0.08)]'
           }`}
         >
+          {/* Language Selector (persisted immediately) */}
+          <div className="flex items-center justify-between gap-3 pb-4 border-b border-black/10 dark:border-white/10">
+            <span
+              className={`text-[11px] uppercase tracking-[0.14em] font-semibold ${
+                darkMode ? 'text-stone-400' : 'text-stone-500'
+              }`}
+            >
+              {t.settings.sections.language}
+            </span>
+            <div
+              role="group"
+              aria-label={t.settings.sections.language}
+              className={`inline-flex p-1 rounded-xl border ${
+                darkMode
+                  ? 'bg-white/[0.03] border-white/10'
+                  : 'bg-black/[0.03] border-black/10'
+              }`}
+            >
+              {(
+                [
+                  { code: 'en', label: 'English' },
+                  { code: 'es', label: 'Español' },
+                ] as { code: Language; label: string }[]
+              ).map((opt) => {
+                const active = language === opt.code;
+                return (
+                  <button
+                    key={opt.code}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => onChangeLanguage(opt.code)}
+                    className={`px-3 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+                      active
+                        ? darkMode
+                          ? 'bg-amber-400/20 text-amber-300'
+                          : 'bg-stone-900 text-white'
+                        : darkMode
+                        ? 'text-stone-400 hover:text-stone-200'
+                        : 'text-stone-500 hover:text-stone-900'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
           <div className="space-y-5">
             <DatePicker
               label={t.onboarding.dateLabel}
@@ -133,7 +188,7 @@ export const OnboardingCard: React.FC<OnboardingCardProps> = ({
               minDate={moment('1900-01-01')}
               onChange={(val) => {
                 setSelectedDate(val);
-                if (error) setError(null);
+                if (errorKey) setErrorKey(null);
               }}
               slotProps={{
                 textField: {
@@ -210,15 +265,23 @@ export const OnboardingCard: React.FC<OnboardingCardProps> = ({
                 id="onboarding-lifespan"
                 type="range"
                 min={50}
-                max={115}
+                max={130}
                 value={lifespan}
                 onChange={(e) => setLifespan(Number(e.target.value))}
                 className="w-full accent-amber-500 cursor-pointer"
               />
+              <div
+                className={`flex justify-between text-[10px] font-mono mt-1 ${
+                  darkMode ? 'text-stone-500' : 'text-stone-400'
+                }`}
+              >
+                <span>50</span>
+                <span>130</span>
+              </div>
             </div>
           </div>
 
-          {error && (
+          {errorKey && (
             <p
               role="alert"
               className={`text-xs font-medium px-3.5 py-2.5 rounded-xl border ${
@@ -227,7 +290,7 @@ export const OnboardingCard: React.FC<OnboardingCardProps> = ({
                   : 'bg-red-50 border-red-200 text-red-700'
               }`}
             >
-              {error}
+              {t.onboarding.errors[errorKey]}
             </p>
           )}
 

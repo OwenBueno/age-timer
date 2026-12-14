@@ -126,7 +126,7 @@ export function loadSettings(): AppSettings {
       const lifeExpectancy =
         typeof parsed.lifeExpectancy === 'number' &&
         parsed.lifeExpectancy >= 50 &&
-        parsed.lifeExpectancy <= 120
+        parsed.lifeExpectancy <= 130
           ? Math.round(parsed.lifeExpectancy)
           : DEFAULT_SETTINGS.lifeExpectancy;
 

@@ -431,8 +431,10 @@ export default function Home() {
             ) : (
               <OnboardingCard
                 darkMode={darkMode}
+                language={settings.language}
                 defaultLifespan={settings.lifeExpectancy}
                 t={t}
+                onChangeLanguage={(language) => updateSettings({ language })}
                 onComplete={handleOnboardingComplete}
               />
             )}
